@@ -23,10 +23,7 @@ and print a booking summary.
 - VIP seats (Deluxe and Luxury)
 - Automatic ticket price calculation (seat price + destination fare)
 - Booking validation
-- Cancel seat reservations (before payment)
-- Payment: Cash or Online Wallet
-- Bus ticket receipt with the whole trip info
-- Another booking option and complete bookings summary
+- Cancel seat reservations
 - Display ticket summary
 
 ## OOP Concepts

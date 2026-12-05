@@ -1,21 +1,29 @@
 public class RegularSeat extends Seat {
 
-    public RegularSeat(String seatNumber) {
+    private AirconditionOrNot aircon;
+
+    public RegularSeat(String seatNumber, AirconditionOrNot aircon) {
         super(seatNumber);
+        this.aircon = aircon;
     }
 
     @Override
     public double getPrice() {
-        return 500.00;
+        return aircon.getPrice();
     }
 
     @Override
-    public void displayInfo() {
+    public String getSeatType() {
+        return "Regular - " + aircon.getLabel();
+    }
+
+    @Override
+    public void displayInfo(double extraFare) {
         System.out.printf(
-            "%-10s %-12s PHP %-10.2f %-10s%n",
+            "%-10s %-24s PHP %-10.2f %-10s%n",
             getSeatNumber(),
-            "Regular",
-            getPrice(),
+            getSeatType(),
+            getPrice() + extraFare,
             getStatus()
         );
     }

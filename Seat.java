@@ -29,11 +29,14 @@ public abstract class Seat implements Bookable {
         this.passengerName = passengerName;
     }
 
-    // Abstract method
+    // Abstract methods
     public abstract double getPrice();
 
-    // Polymorphism method
-    public abstract void displayInfo();
+    // Example: "Regular - With Aircon" or "VIP - Luxury"
+    public abstract String getSeatType();
+
+    // Polymorphism method (extraFare = destination fare)
+    public abstract void displayInfo(double extraFare);
 
     // Interface implementation
     @Override
