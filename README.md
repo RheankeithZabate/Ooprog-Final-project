@@ -8,17 +8,25 @@
 
 ## Project Description
 A Java console application that allows passengers
-to view available bus seats, book one or more seats,
-calculate ticket prices, and print a booking summary.
+to choose a bus and destination, view available bus seats,
+book one or more seats, calculate ticket prices,
+and print a booking summary.
 
 ## Features
 - View bus trip information
+- Choose bus
+- Display the destinations
+- Choose destination
 - Display available and booked seats
 - Book multiple seats
-- Regular and VIP seat categories
-- Automatic ticket price calculation
+- Economic seats (With Aircon or Without Aircon)
+- VIP seats (Deluxe and Luxury)
+- Automatic ticket price calculation (seat price + destination fare)
 - Booking validation
-- Cancel seat reservations
+- Cancel seat reservations (before payment)
+- Payment: Cash or Online Wallet
+- Bus ticket receipt with the whole trip info
+- Another booking option and complete bookings summary
 - Display ticket summary
 
 ## OOP Concepts
@@ -33,17 +41,21 @@ calculate ticket prices, and print a booking summary.
 ## Java Files
 - Bookable.java
 - Seat.java
+- BusChoice.java
+- Destination.java
 - RegularSeat.java
+- AirconditionOrNot.java
 - VipSeat.java
+- DeluxeOrLuxury.java
 - BookingApp.java
 
 ## How to Run
 Compile:
-javac Bookable.java Seat.java RegularSeat.java VipSeat.java BookingApp.java
+javac *.java
 
 Run:
 java BookingApp
 
 ## Members
 - Zabate, Rhean Keith V.
-- Betonio, Vincent 
+- Betonio, Vincent
