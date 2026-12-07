@@ -55,8 +55,13 @@ public class BookingApp {
                 buses[i].getDepartureTime(),
                 buses[i].countOpenSeats());
         }
-        int choice = askNumber("Enter bus number: ", 1, buses.length);
-        return buses[choice - 1];
+        while (true) {
+            int choice = askNumber("Enter bus number: ", 1, buses.length);
+            if (buses[choice - 1].countOpenSeats() > 0) {
+                return buses[choice - 1];
+            }
+            System.out.println("That bus is fully booked. Please choose another bus.");
+        }
     }
 
     // STEP 2: choose destination (one time)
@@ -103,8 +108,18 @@ public class BookingApp {
 
         while (count < booked.length) {
             showSeats(bus);
-            System.out.print("Enter seat number (or type DONE to finish): ");
+            System.out.println("Type a seat number to book it, DONE to finish, or BACK to go back home.");
+            System.out.print("Enter seat number: ");
             String input = scanner.nextLine().trim();
+
+            // BACK: release the seats chosen so far and return to the home screen
+            if (input.equalsIgnoreCase("BACK")) {
+                for (int i = 0; i < count; i++) {
+                    booked[i].cancel();
+                }
+                System.out.println("\nSeat selection cancelled. Your chosen seats were released.");
+                return null;
+            }
 
             if (input.equalsIgnoreCase("DONE")) {
                 if (count == 0) {
@@ -233,6 +248,59 @@ public class BookingApp {
         System.out.println("##################################################");
     }
 
+    // Count open seats on all buses
+    static int totalOpenSeats() {
+        int total = 0;
+        for (BusChoice bus : buses) {
+            total += bus.countOpenSeats();
+        }
+        return total;
+    }
+
+    // AVAILABLE BOOKINGS: check if there are seats to book (no destination needed yet)
+    static void showAvailableBookings() {
+        System.out.println("\n============== AVAILABLE BOOKINGS ==============");
+        System.out.println("Route: " + ORIGIN + "    Date: " + DATE);
+
+        for (BusChoice bus : buses) {
+            System.out.println("\n" + bus.getBusName() + " - " + bus.getDepartureTime()
+                + "   (Open seats: " + bus.countOpenSeats()
+                + " of " + bus.getSeats().length + ")");
+            System.out.printf("%-10s %-24s %-14s %-10s%n", "Seat No.", "Type", "Price", "Status");
+            System.out.println("-------------------------------------------------------");
+            for (Seat seat : bus.getSeats()) {
+                seat.displayInfo(0.0);
+            }
+        }
+
+        System.out.println("\n(Prices are seat prices only. The destination fare is added when you book.)");
+    }
+
+    // FIRST SCREEN: returns true to continue to booking, false to cancel
+    static boolean readyToBook() {
+
+        if (totalOpenSeats() == 0) {
+            System.out.println("\nSorry, all buses are fully booked.");
+            return false;
+        }
+
+        System.out.println("\n============== START ==============");
+        System.out.println("[1] Available Bookings");
+        System.out.println("[2] Proceed to Book");
+        int choice = askNumber("Enter your choice: ", 1, 2);
+
+        if (choice == 2) {
+            return true;
+        }
+
+        // Option 1: check availability first, then decide
+        showAvailableBookings();
+
+        System.out.println("\n[1] Proceed to Book");
+        System.out.println("[2] Cancel");
+        return askNumber("Enter your choice: ", 1, 2) == 1;
+    }
+
     // Ask: another booking or done
     static boolean anotherBooking() {
         System.out.println("\n[1] Make another booking");
@@ -251,9 +319,20 @@ public class BookingApp {
         boolean again = true;
 
         while (again) {
+            // First screen: check available bookings, then proceed or cancel
+            if (!readyToBook()) {
+                break;
+            }
+
             BusChoice bus = chooseBus();
             chooseDestination(bus);
             Seat[] seats = chooseSeats(bus);
+
+            // User typed BACK: return to the home screen
+            if (seats == null) {
+                continue;
+            }
+
             String name = askName();
             String payment = choosePayment();
             printTicket(bus, name, seats, payment);
@@ -262,7 +341,9 @@ public class BookingApp {
             again = anotherBooking();
         }
 
-        printAllTickets();
+        if (bookingCount > 0) {
+            printAllTickets();
+        }
 
         System.out.println("\nThank you for booking, have a safe ride!");
         scanner.close();
