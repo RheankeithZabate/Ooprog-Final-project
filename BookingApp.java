@@ -1,11 +1,32 @@
 import java.util.Scanner;
+import java.io.File;
+import java.io.PrintWriter;
+import java.io.IOException;
+import javax.swing.ImageIcon;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JScrollPane;
+import java.awt.Image;
+import java.time.LocalDateTime;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 
 public class BookingApp {
 
     static Scanner scanner = new Scanner(System.in);
 
     static final String ORIGIN = "Cebu";
+    // Scheduled travel date; booking date/time are generated automatically.
     static final String DATE = "December 15, 2026";
+
+    static String getCurrentBookingDateTime() {
+        return LocalDateTime.now().format(
+            DateTimeFormatter.ofPattern("MMMM dd, yyyy - hh:mm:ss a"));
+    }
+
+    static String getCurrentBookingDate() {
+        return LocalDate.now().format(DateTimeFormatter.ofPattern("MMMM dd, yyyy"));
+    }
 
     static BusChoice[] buses = {
         new BusChoice("Cebu Provincial Express", "8:00 AM"),
@@ -20,14 +41,37 @@ public class BookingApp {
         new Destination("Ormoc", 200.00)
     };
 
-    static String[] paymentMethods = {"Cash", "GCash", "Credit/Debit Card"};
+    // DEMO ONLY: fictional labels, not real payment accounts.
+    static final String GCASH_ACCOUNT_NAME = "DEMO GCASH ACCOUNT";
+    static final String GCASH_ACCOUNT_NUMBER = "DEMO-GCASH-001";
+    static final String BDO_ACCOUNT_NAME = "DEMO BDO ACCOUNT";
+    static final String BDO_ACCOUNT_NUMBER = "DEMO-BDO-001";
+    static final String BPI_ACCOUNT_NAME = "DEMO BPI ACCOUNT";
+    static final String BPI_ACCOUNT_NUMBER = "DEMO-BPI-001";
+
+    // Put your QR image files in the same folder as BookingApp.java.
+    // Use these exact filenames or change the paths below.
+    static final String GCASH_QR_FILE = "gcash-qr.png";
+    static final String BDO_QR_FILE = "bdo-qr.png";
+    static final String BPI_QR_FILE = "bpi-qr.png";
+
+    static String[] paymentMethods = {
+        "Cash", "GCash", "BDO Bank", "BPI Bank", "Credit/Debit Card"
+    };
 
     // Saved bookings (30 = most seats that can ever be booked: 3 buses x 10 seats)
-    static BusChoice[] savedBus = new BusChoice[30];
-    static String[] savedName = new String[30];
-    static Seat[][] savedSeats = new Seat[30][];
-    static String[] savedPayment = new String[30];
+    // More than 30 records are allowed because cancelled seats can be booked again.
+    static BusChoice[] savedBus = new BusChoice[300];
+    static String[] savedName = new String[300];
+    static Seat[][] savedSeats = new Seat[300][];
+    static String[] savedPayment = new String[300];
+    static String[] savedPassengerType = new String[300];
+    static String[] savedIdNumber = new String[300];
+    static boolean[] savedCancelled = new boolean[300];
+    static double[] savedTotal = new double[300];
+    static String[] savedBookingDate = new String[300];
     static int bookingCount = 0;
+    static boolean receiptSavingEnabled = true;
 
     // Ask for a number between min and max (asks again if wrong)
     static int askNumber(String message, int min, int max) {
@@ -85,18 +129,35 @@ public class BookingApp {
         bus.setDestination(destinations[choice - 1]);
     }
 
-    // Show all seats (polymorphism: each seat prints itself)
+    // Show seats in grouped tables with clear OPEN / BOOKED labels.
     static void showSeats(BusChoice bus) {
         double fare = bus.getDestination().getFare();
-
-        System.out.println("\n---------------- SEATS ----------------");
-        System.out.printf("%-10s %-24s %-14s %-10s%n", "Seat No.", "Type", "Price", "Status");
-        System.out.println("-------------------------------------------------------");
+        System.out.println("\n====================== AVAILABLE SEATS ======================");
+        System.out.println("REGULAR SEATS");
+        System.out.printf("%-8s %-25s %-14s %-12s%n", "Seat", "Seat Type", "Price", "Status");
+        System.out.println("--------------------------------------------------------------");
         for (Seat seat : bus.getSeats()) {
-            seat.displayInfo(fare);
+            if (seat.getSeatType().startsWith("Regular")) {
+                String status = seat.getStatus().equalsIgnoreCase("Open") ? "OPEN" : "BOOKED";
+                System.out.printf("%-8s %-25s PHP %-9.2f %-12s%n", seat.getSeatNumber(),
+                    seat.getSeatType(), seat.getPrice() + fare, status);
+            }
         }
-        System.out.println("-------------------------------------------------------");
-        System.out.println("(Prices already include the destination fare.)");
+        System.out.println("Included: Complimentary drinking water");
+
+        System.out.println("\nVIP SEATS");
+        System.out.printf("%-8s %-25s %-14s %-12s%n", "Seat", "Seat Type", "Price", "Status");
+        System.out.println("--------------------------------------------------------------");
+        for (Seat seat : bus.getSeats()) {
+            if (seat.getSeatType().startsWith("VIP")) {
+                String status = seat.getStatus().equalsIgnoreCase("Open") ? "OPEN" : "BOOKED";
+                System.out.printf("%-8s %-25s PHP %-9.2f %-12s%n", seat.getSeatNumber(),
+                    seat.getSeatType(), seat.getPrice() + fare, status);
+            }
+        }
+        System.out.println("Included VIP services: Free meal, gift bag, priority boarding");
+        System.out.println("==============================================================");
+        System.out.println("Prices include destination fare. Booked seats are unavailable.");
     }
 
     // STEP 3: choose seats (many times) - returns the seats booked
@@ -108,7 +169,7 @@ public class BookingApp {
 
         while (count < booked.length) {
             showSeats(bus);
-            System.out.println("Type a seat number to book it, DONE to finish, or BACK to go back home.");
+            System.out.println("Enter a seat number to book it immediately, DONE to finish seat selection, or BACK to cancel seat selection.");
             System.out.print("Enter seat number: ");
             String input = scanner.nextLine().trim();
 
@@ -140,7 +201,7 @@ public class BookingApp {
             if (booking.book()) {
                 booked[count] = seat;
                 count++;
-                System.out.println("Seat " + seat.getSeatNumber() + " added to your booking.");
+                System.out.println("Seat " + seat.getSeatNumber() + " is now BOOKED and added to your booking.");
             } else {
                 System.out.println("That seat is already booked!");
             }
@@ -171,59 +232,323 @@ public class BookingApp {
         }
     }
 
-    // STEP 5: choose payment
-    static String choosePayment() {
+    // Passenger discount category. ID details are recorded for demo purposes only.
+    static String askPassengerType() {
+        System.out.println("\n--- Passenger Category ---");
+        System.out.println("[1] Regular Passenger");
+        System.out.println("[2] PWD (20% discount)");
+        System.out.println("[3] Senior Citizen (20% discount)");
+        int choice = askNumber("Select passenger category: ", 1, 3);
+        if (choice == 2) return "PWD";
+        if (choice == 3) return "Senior Citizen";
+        return "Regular";
+    }
+
+    static String askDiscountId(String passengerType) {
+        if (passengerType.equals("Regular")) return "N/A";
+        while (true) {
+            System.out.print("Enter " + passengerType + " ID number: ");
+            String id = scanner.nextLine().trim();
+            if (!id.isEmpty()) return id;
+            System.out.println("ID number cannot be empty.");
+        }
+    }
+
+    static double getDiscountRate(String passengerType) {
+        return (passengerType.equals("PWD") || passengerType.equals("Senior Citizen")) ? 0.20 : 0.0;
+    }
+
+    // Benefits are matched to the seat type already defined in the Seat subclasses.
+    static String getSeatBenefits(Seat seat) {
+        String type = seat.getSeatType().toLowerCase();
+        if (type.contains("vip")) return "Free meal + gift bag + priority boarding";
+        if (type.contains("premium")) return "Free snack + gift bag";
+        if (type.contains("regular") || type.contains("standard")) return "Complimentary drinking water";
+        return "Standard service (see seat type)";
+    }
+
+    // Calculate the full amount before showing payment instructions.
+    static double calculateTotal(BusChoice bus, Seat[] seats, String passengerType) {
+        double subtotal = 0.0;
+        double destinationFare = bus.getDestination().getFare();
+        for (Seat seat : seats) subtotal += seat.getPrice() + destinationFare;
+        return subtotal - (subtotal * getDiscountRate(passengerType));
+    }
+
+    // Display a QR image when the matching image file is available.
+    static void showQrCode(String fileName, String title) {
+        File qrFile = new File(fileName);
+        if (!qrFile.exists()) {
+            System.out.println("QR image not found: " + fileName);
+            System.out.println("Add the supplied demo QR image to the project folder to display it.");
+            return;
+        }
+
+        ImageIcon original = new ImageIcon(fileName);
+        Image scaled = original.getImage().getScaledInstance(320, 320, Image.SCALE_SMOOTH);
+        JLabel imageLabel = new JLabel(new ImageIcon(scaled));
+        JFrame frame = new JFrame(title);
+        frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+        frame.add(new JScrollPane(imageLabel));
+        frame.setSize(360, 390);
+        frame.setLocationRelativeTo(null);
+        frame.setVisible(true);
+    }
+
+    // STEP 5: choose payment and collect a transaction reference.
+    // This program records the customer's confirmation; it does NOT verify payments online.
+    static String choosePayment(double total) {
         System.out.println("\n--- Step 5: Choose payment method ---");
+        System.out.println("*** SCHOOL PROJECT DEMO: NO REAL PAYMENTS ***");
         for (int i = 0; i < paymentMethods.length; i++) {
             System.out.println("[" + (i + 1) + "] " + paymentMethods[i]);
         }
+
         int choice = askNumber("Enter payment number: ", 1, paymentMethods.length);
-        return paymentMethods[choice - 1];
-    }
+        String method = paymentMethods[choice - 1];
+        System.out.printf("\nAmount to pay: PHP %.2f%n", total);
 
-    // STEP 6: print ticket
-    static double printTicket(BusChoice bus, String name, Seat[] seats, String payment) {
-        double fare = bus.getDestination().getFare();
-        double total = 0;
-
-        System.out.println("\n==================================================");
-        System.out.println("                BUS BOOKING TICKET");
-        System.out.println("==================================================");
-        System.out.println("Passenger Name : " + name);
-        System.out.println("Bus Name       : " + bus.getBusName());
-        System.out.println("Route          : " + ORIGIN + " to " + bus.getDestination().getName());
-        System.out.println("Travel Date    : " + DATE);
-        System.out.println("Departure Time : " + bus.getDepartureTime());
-        System.out.println("Payment Method : " + payment);
-        System.out.println("--------------------------------------------------");
-        System.out.printf("%-10s %-24s %-12s%n", "Seat No.", "Seat Type", "Price");
-        System.out.println("--------------------------------------------------");
-
-        for (Seat seat : seats) {
-            double price = seat.getPrice() + fare;
-            total += price;
-            seat.setPassengerName(name);
-            System.out.printf("%-10s %-24s PHP %-10.2f%n",
-                seat.getSeatNumber(), seat.getSeatType(), price);
+        if (choice == 1) {
+            System.out.println("Please pay the amount in cash to the bus staff.");
+            return "Cash - to be collected by bus staff";
         }
 
-        System.out.println("--------------------------------------------------");
-        System.out.println("Total Seats Booked: " + seats.length);
-        System.out.printf("TOTAL AMOUNT: PHP %.2f%n", total);
-        System.out.println("==================================================");
-        System.out.println("               BOOKING SUCCESSFUL!");
-        System.out.println("==================================================");
+        if (choice == 2) {
+            System.out.println("\n--- GCASH DEMO PAYMENT DETAILS ---");
+            System.out.println("*** DEMONSTRATION ONLY - NOT A REAL PAYMENT ***");
+            System.out.println("Account Name   : " + GCASH_ACCOUNT_NAME);
+            System.out.println("GCash Number   : " + GCASH_ACCOUNT_NUMBER);
+            showQrCode(GCASH_QR_FILE, "GCash QR Code - Scan to Pay");
+        } else if (choice == 3) {
+            System.out.println("\n--- BDO BANK DEMO PAYMENT DETAILS ---");
+            System.out.println("*** DEMONSTRATION ONLY - NOT A REAL PAYMENT ***");
+            System.out.println("Account Name   : " + BDO_ACCOUNT_NAME);
+            System.out.println("Account Number : " + BDO_ACCOUNT_NUMBER);
+            showQrCode(BDO_QR_FILE, "BDO QR Code - Scan to Pay");
+        } else if (choice == 4) {
+            System.out.println("\n--- BPI BANK DEMO PAYMENT DETAILS ---");
+            System.out.println("*** DEMONSTRATION ONLY - NOT A REAL PAYMENT ***");
+            System.out.println("Account Name   : " + BPI_ACCOUNT_NAME);
+            System.out.println("Account Number : " + BPI_ACCOUNT_NUMBER);
+            showQrCode(BPI_QR_FILE, "BPI QR Code - Scan to Pay");
+        } else {
+            System.out.println("*** DEMONSTRATION ONLY - NO CARD CHARGE WILL BE MADE ***");
+            System.out.println("This is a sample card payment for project demonstration.");
+        }
 
+        System.out.println("\nThis is a simulated payment flow. No money will be transferred.");
+        System.out.println("Enter any sample reference number to continue the demonstration.");
+        System.out.print("Enter transaction/reference number: ");
+        String reference = scanner.nextLine().trim();
+        while (reference.isEmpty()) {
+            System.out.print("Reference number cannot be empty. Enter it again: ");
+            reference = scanner.nextLine().trim();
+        }
+
+        System.out.println("This confirmation is only for the school-project demo.");
+        System.out.println("[1] I have completed the payment");
+        System.out.println("[2] Go back and choose another method");
+        int confirmation = askNumber("Enter your choice: ", 1, 2);
+        if (confirmation == 2) {
+            return choosePayment(total);
+        }
+        return method + " | Demo Reference: " + reference + " | SIMULATED - NOT A REAL PAYMENT";
+    }
+
+    // Create and display a detailed ticket/receipt after a booking is completed.
+    static double printTicket(BusChoice bus, String name, Seat[] seats, String payment, String passengerType, String idNumber) {
+        double destinationFare = bus.getDestination().getFare();
+        double seatSubtotal = 0.0;
+        double destinationSubtotal = destinationFare * seats.length;
+        double total = 0.0;
+        double discountRate = getDiscountRate(passengerType);
+
+        String receiptNumber = "BKR-" + System.currentTimeMillis();
+        String generatedAt = getCurrentBookingDateTime();
+        String paymentMethod = payment;
+        String reference = "N/A";
+        String paymentStatus;
+
+        // Separate the method and demo reference for a clearer receipt.
+        if (payment.contains(" | Demo Reference: ")) {
+            int splitAt = payment.indexOf(" | Demo Reference: ");
+            paymentMethod = payment.substring(0, splitAt);
+            reference = payment.substring(splitAt + " | Demo Reference: ".length());
+        }
+
+        if (payment.startsWith("Cash")) {
+            paymentStatus = "TO BE COLLECTED BY BUS STAFF";
+        } else if (payment.contains("SIMULATED - NOT A REAL PAYMENT")) {
+            paymentStatus = "DEMO CONFIRMATION ONLY - NOT VERIFIED";
+        } else {
+            paymentStatus = "FOR MANUAL VERIFICATION";
+        }
+
+        StringBuilder receipt = new StringBuilder();
+        receipt.append("===============================================================\n");
+        receipt.append("                 BUS TICKET BOOKING SYSTEM\n");
+        receipt.append("                    OFFICIAL RECEIPT\n");
+        receipt.append("===============================================================\n");
+        receipt.append("Receipt No.       : ").append(receiptNumber).append("\n");
+        receipt.append("Booking Date/Time : ").append(generatedAt).append("\n");
+        receipt.append("Booking Status    : CONFIRMED - BOOKING COMPLETE\n");
+        receipt.append("---------------------------------------------------------------\n");
+        receipt.append("PASSENGER INFORMATION\n");
+        receipt.append("Passenger Name    : ").append(name).append("\n");
+        receipt.append("Passenger Category: ").append(passengerType).append("\n");
+        receipt.append("PWD/Senior ID No.  : ").append(idNumber).append("\n");
+        receipt.append("---------------------------------------------------------------\n");
+        receipt.append("TRIP INFORMATION\n");
+        receipt.append("Bus Operator      : ").append(bus.getBusName()).append("\n");
+        receipt.append("Origin            : ").append(ORIGIN).append("\n");
+        receipt.append("Destination       : ").append(bus.getDestination().getName()).append("\n");
+        receipt.append("Travel Date       : ").append(DATE).append("\n");
+        receipt.append("Departure Time    : ").append(bus.getDepartureTime()).append("\n");
+        receipt.append("---------------------------------------------------------------\n");
+        receipt.append("SEAT AND FARE DETAILS\n");
+        receipt.append(String.format("%-9s %-22s %13s %15s %13s%n",
+            "Seat", "Seat Type", "Seat Fare", "Destination", "Line Total"));
+        receipt.append("---------------------------------------------------------------\n");
+
+        for (Seat seat : seats) {
+            double baseFare = seat.getPrice();
+            double lineTotal = baseFare + destinationFare;
+            seatSubtotal += baseFare;
+            total += lineTotal;
+            seat.setPassengerName(name);
+            receipt.append(String.format("%-9s %-22s PHP %9.2f PHP %9.2f PHP %9.2f%n",
+                seat.getSeatNumber(), seat.getSeatType(), baseFare,
+                destinationFare, lineTotal));
+            receipt.append("          Included service: ").append(getSeatBenefits(seat)).append("\n");
+        }
+
+        receipt.append("---------------------------------------------------------------\n");
+        receipt.append(String.format("Number of Seats    : %d%n", seats.length));
+        receipt.append(String.format("Seat Fare Subtotal : PHP %.2f%n", seatSubtotal));
+        receipt.append(String.format("Destination Fees   : PHP %.2f%n", destinationSubtotal));
+        receipt.append("Additional Charges : PHP 0.00\n");
+        double discountAmount = total * discountRate;
+        receipt.append(String.format("Discount (%3.0f%%)       : -PHP %.2f%n", discountRate * 100, discountAmount));
+        total -= discountAmount;
+        receipt.append(String.format("TOTAL AMOUNT DUE   : PHP %.2f%n", total));
+        
+        receipt.append("---------------------------------------------------------------\n");
+        receipt.append("PAYMENT INFORMATION\n");
+        receipt.append("Payment Method     : ").append(paymentMethod).append("\n");
+        receipt.append("Discount ID Check  : ID number recorded; manual validation required\n");
+        receipt.append("Transaction Ref.   : ").append(reference).append("\n");
+        receipt.append("Payment Status     : ").append(paymentStatus).append("\n");
+        receipt.append("---------------------------------------------------------------\n");
+        
+        receipt.append("IMPORTANT REMINDERS\n");
+        receipt.append("1. Please arrive at the terminal before departure.\n");
+        receipt.append("2. Present this receipt/ticket to the bus staff.\n");
+        receipt.append("3. Check your destination, travel date, and seat number.\n");
+        receipt.append("4. Keep this receipt for your travel reference.\n");
+        
+        receipt.append("===============================================================\n");
+        receipt.append("       THANK YOU FOR CHOOSING OUR BUS SERVICE!\n");
+        receipt.append("             HAVE A SAFE AND HAPPY TRIP!\n");
+        receipt.append("===============================================================\n");
+        
+        receipt.append("SCHOOL PROJECT DEMO: QR codes and e-payment confirmations are\n");
+        receipt.append("simulated only. No real payment is received or verified.\n");
+
+        System.out.println("\n" + receipt.toString());
+        if (receiptSavingEnabled) {
+            saveReceipt(receipt.toString());
+        }
         return total;
     }
 
+    // Save the detailed receipt as a text file in the project folder.
+    static void saveReceipt(String receipt) {
+        String fileName = "Receipt_" + System.currentTimeMillis() + ".txt";
+        try (PrintWriter writer = new PrintWriter(fileName)) {
+            writer.print(receipt);
+            System.out.println("Detailed receipt saved as: " + fileName);
+        } catch (IOException e) {
+            System.out.println("Could not save receipt: " + e.getMessage());
+        }
+    }
+
     // Save one finished booking so it can be shown again at the end
-    static void saveBooking(BusChoice bus, String name, Seat[] seats, String payment) {
+    static void saveBooking(BusChoice bus, String name, Seat[] seats, String payment,
+                            String passengerType, String idNumber, double total) {
+        if (bookingCount >= savedBus.length) {
+            System.out.println("Booking storage is full for this demo run.");
+            return;
+        }
         savedBus[bookingCount] = bus;
         savedName[bookingCount] = name;
         savedSeats[bookingCount] = seats;
         savedPayment[bookingCount] = payment;
+        savedPassengerType[bookingCount] = passengerType;
+        savedIdNumber[bookingCount] = idNumber;
+        savedCancelled[bookingCount] = false;
+        savedTotal[bookingCount] = total;
+        savedBookingDate[bookingCount] = getCurrentBookingDateTime();
         bookingCount++;
+    }
+
+    // Let the customer review and cancel any active booking during this program run.
+    static void manageReservations() {
+        System.out.println("\n================ BOOKING MANAGEMENT ================");
+        boolean found = false;
+        for (int i = 0; i < bookingCount; i++) {
+            if (!savedCancelled[i]) {
+                found = true;
+                System.out.printf("[%d] %-18s | %s to %s | Seats: ", i + 1,
+                    savedName[i], ORIGIN, savedBus[i].getDestination().getName());
+                for (Seat seat : savedSeats[i]) System.out.print(seat.getSeatNumber() + " ");
+                System.out.printf("| Amount: PHP %.2f | BOOKED%n", savedTotal[i]);
+            }
+        }
+        if (!found) {
+            System.out.println("There are no active reservations to manage.");
+            return;
+        }
+
+        System.out.println("[0] Go back");
+        int choice = askNumber("Enter reservation number to cancel: ", 0, bookingCount);
+        if (choice == 0) return;
+        int index = choice - 1;
+        if (savedCancelled[index]) {
+            System.out.println("That reservation has already been cancelled.");
+            return;
+        }
+        if (savedBus[index] == null) {
+            System.out.println("Invalid reservation selection.");
+            return;
+        }
+
+        System.out.println("\nReservation: " + savedName[index]);
+        System.out.printf("Refund amount (demo calculation): PHP %.2f%n", savedTotal[index]);
+        System.out.println("[1] Confirm cancellation");
+        System.out.println("[2] Keep reservation");
+        if (askNumber("Choose an option: ", 1, 2) == 2) {
+            System.out.println("Reservation kept. No changes were made.");
+            return;
+        }
+
+        // Release each seat immediately so another customer can reserve it.
+        for (Seat seat : savedSeats[index]) seat.cancel();
+        savedCancelled[index] = true;
+
+        System.out.println("\n================ CANCELLATION / REFUND RECEIPT ================");
+        System.out.println("Passenger          : " + savedName[index]);
+        System.out.println("Original Booking   : " + savedBookingDate[index]);
+        System.out.println("Cancelled At       : " + getCurrentBookingDateTime());
+        System.out.println("Released Seats     : ");
+        for (Seat seat : savedSeats[index]) System.out.println("  - " + seat.getSeatNumber());
+        System.out.printf("Refund Amount      : PHP %.2f%n", savedTotal[index]);
+        if (savedPayment[index].startsWith("Cash")) {
+            System.out.println("Refund Status      : DEMO CASH REFUND - STAFF ACTION REQUIRED");
+        } else {
+            System.out.println("Refund Status      : SIMULATED REFUND - NOT TRANSFERRED");
+        }
+        System.out.println("The seats are now OPEN and available for booking.");
+        System.out.println("===============================================================");
     }
 
     // Show the whole ticket booking (all bookings made in this run)
@@ -235,14 +560,20 @@ public class BookingApp {
         System.out.println("            WHOLE TICKET BOOKING SUMMARY");
         System.out.println("##################################################");
 
+        receiptSavingEnabled = false; // Do not create duplicate receipt files in the summary.
+        int activeBookings = 0;
         for (int i = 0; i < bookingCount; i++) {
-            System.out.println("\nBooking " + (i + 1) + " of " + bookingCount);
-            grandTotal += printTicket(savedBus[i], savedName[i], savedSeats[i], savedPayment[i]);
-            totalSeats += savedSeats[i].length;
+            if (!savedCancelled[i]) {
+                activeBookings++;
+                System.out.println("\nActive Booking " + activeBookings);
+                grandTotal += printTicket(savedBus[i], savedName[i], savedSeats[i], savedPayment[i], savedPassengerType[i], savedIdNumber[i]);
+                totalSeats += savedSeats[i].length;
+            }
         }
 
+        receiptSavingEnabled = true;
         System.out.println("\n##################################################");
-        System.out.println("Total Bookings    : " + bookingCount);
+        System.out.println("Total Active Bookings: " + activeBookings);
         System.out.println("Total Seats Booked: " + totalSeats);
         System.out.printf("GRAND TOTAL AMOUNT: PHP %.2f%n", grandTotal);
         System.out.println("##################################################");
@@ -269,36 +600,39 @@ public class BookingApp {
             System.out.printf("%-10s %-24s %-14s %-10s%n", "Seat No.", "Type", "Price", "Status");
             System.out.println("-------------------------------------------------------");
             for (Seat seat : bus.getSeats()) {
-                seat.displayInfo(0.0);
+                String status = seat.getStatus().equalsIgnoreCase("Open") ? "OPEN" : "BOOKED";
+                System.out.printf("%-10s %-24s PHP %-10.2f %-10s%n",
+                    seat.getSeatNumber(), seat.getSeatType(), seat.getPrice(), status);
             }
         }
 
         System.out.println("\n(Prices are seat prices only. The destination fare is added when you book.)");
+      
     }
 
-    // FIRST SCREEN: returns true to continue to booking, false to cancel
+    // Main menu: booking, availability, reservation management, or exit.
     static boolean readyToBook() {
-
-        if (totalOpenSeats() == 0) {
-            System.out.println("\nSorry, all buses are fully booked.");
-            return false;
+        while (true) {
+            System.out.println("\n==================== MAIN MENU ====================");
+            System.out.println("[1] Available Bookings");
+            System.out.println("[2] Proceed to Book");
+            System.out.println("[3] Manage / Cancel Reservation");
+            System.out.println("[4] Exit");
+            int choice = askNumber("Enter your choice: ", 1, 4);
+            if (choice == 2) {
+                if (totalOpenSeats() == 0) {
+                    System.out.println("\nSorry, all seats are currently booked.");
+                } else {
+                    return true;
+                }
+            } else if (choice == 3) {
+                manageReservations();
+            } else if (choice == 4) {
+                return false;
+            } else {
+                showAvailableBookings();
+            }
         }
-
-        System.out.println("\n============== START ==============");
-        System.out.println("[1] Available Bookings");
-        System.out.println("[2] Proceed to Book");
-        int choice = askNumber("Enter your choice: ", 1, 2);
-
-        if (choice == 2) {
-            return true;
-        }
-
-        // Option 1: check availability first, then decide
-        showAvailableBookings();
-
-        System.out.println("\n[1] Proceed to Book");
-        System.out.println("[2] Cancel");
-        return askNumber("Enter your choice: ", 1, 2) == 1;
     }
 
     // Ask: another booking or done
@@ -311,10 +645,9 @@ public class BookingApp {
 
     public static void main(String[] args) {
 
-        System.out.println("======================================");
-        System.out.println("       BUS TICKET BOOKING SYSTEM");
-        System.out.println("======================================");
-        System.out.println("From: " + ORIGIN + "    Date: " + DATE);
+        System.out.println(" BUS TICKET BOOKING SYSTEM");
+        System.out.println("Booking Date: " + getCurrentBookingDate());
+        System.out.println("Scheduled Travel Date: " + DATE);
 
         boolean again = true;
 
@@ -334,9 +667,12 @@ public class BookingApp {
             }
 
             String name = askName();
-            String payment = choosePayment();
-            printTicket(bus, name, seats, payment);
-            saveBooking(bus, name, seats, payment);
+            String passengerType = askPassengerType();
+            String idNumber = askDiscountId(passengerType);
+            double total = calculateTotal(bus, seats, passengerType);
+            String payment = choosePayment(total);
+            double paidTotal = printTicket(bus, name, seats, payment, passengerType, idNumber);
+            saveBooking(bus, name, seats, payment, passengerType, idNumber, paidTotal);
 
             again = anotherBooking();
         }

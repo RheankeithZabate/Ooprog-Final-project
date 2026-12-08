@@ -1,4 +1,3 @@
-// A bus with its own array of seats and its own chosen destination
 public class BusChoice {
 
     private String busName;

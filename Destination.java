@@ -1,4 +1,3 @@
-// A destination. The fare is added on top of the seat price.
 public class Destination {
 
     private String name;

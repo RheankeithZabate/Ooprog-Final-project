@@ -1,4 +1,3 @@
-// Economic (Regular) seat options
 public enum AirconditionOrNot {
 
     WITHOUT_AIRCON("Without Aircon", 500.00),
