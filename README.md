@@ -1,22 +1,13 @@
 # Bus Ticket Booking System
 
-## Project Information
-- Course: IT-OOPROG21
-- Project: Final Semester Project
-- System: Bus Ticket Booking System
-- Section: 2E
-
-## Project Description
-A Java console application that allows passengers
-to choose a bus and destination, view available bus seats,
-book one or more seats, calculate ticket prices,
-and print a booking summary.
+A Java-based Bus Ticket Booking System that allows users to view bus trips, select destinations, choose available seats, make reservations, and print a booking summary.
 
 ## Features
+
 - View bus trip information
-- Choose bus
-- Display the destinations
-- Choose destination
+- Choose a bus
+- Display available destinations
+- Choose a destination
 - Display available and booked seats
 - Book multiple seats
 - Economic seats (With Aircon or Without Aircon)
@@ -24,9 +15,16 @@ and print a booking summary.
 - Automatic ticket price calculation (seat price + destination fare)
 - Booking validation
 - Cancel seat reservations
-- Display ticket summary
+- Manage existing reservations
+- Display and print a booking summary
+- Generate and save ticket receipts
+- Payment options: Cash, GCash, BDO, BPI, and Credit/Debit Card
+- Display demo QR codes for supported payment options
+
+**Note:** Payment confirmations and refunds are simulated for this academic project. No actual financial transactions are processed.
 
 ## OOP Concepts
+
 - Classes and Constructors
 - Encapsulation
 - Inheritance
@@ -36,18 +34,44 @@ and print a booking summary.
 - Arrays and Scanner
 
 ## Java Files
-- Bookable.java
-- Seat.java
-- BusChoice.java
-- Destination.java
-- RegularSeat.java
-- AirconditionOrNot.java
-- VipSeat.java
-- DeluxeOrLuxury.java
-- BookingApp.java
+
+- `Bookable.java`
+- `Seat.java`
+- `BusChoice.java`
+- `Destination.java`
+- `RegularSeat.java`
+- `AirconditionOrNot.java`
+- `VipSeat.java`
+- `DeluxeOrLuxury.java`
+- `BookingApp.java`
+
+## Payment QR Images
+
+- `gcash-qr.png`
+- `bdo-qr.png`
+- `bpi-qr.png`
+
+Keep these image files in the same folder as the Java source files.
 
 ## How to Run
-Compile:
+
+**1. Compile the program:**
+
+```bash
+javac *.java
+```
+
+**2. Run the program:**
+
+```bash
+java BookingApp
+```
+
+## Members
+
+- Zabate, Rhean Keith V.
+- Betonio, Vincent
+
 javac *.java
 
 Run:
