@@ -2,11 +2,8 @@
 import java.util.Scanner;
 import java.util.HashMap;
 import java.util.Map;
-import java.io.File;
 import java.io.PrintWriter;
 import java.io.IOException;
-import javax.imageio.ImageIO;
-import java.awt.image.BufferedImage;
 import java.time.LocalDateTime;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -46,11 +43,6 @@ public class BookingApp {
     static final String BDO_ACCOUNT_NUMBER = "DEMO-BDO-001";
     static final String BPI_ACCOUNT_NAME = "DEMO BPI ACCOUNT";
     static final String BPI_ACCOUNT_NUMBER = "DEMO-BPI-001";
-
-    // Put your QR image files in the same folder as BookingApp.java.
-    static final String GCASH_QR_FILE = "gcash-qr.png";
-    static final String BDO_QR_FILE = "bdo-qr.png";
-    static final String BPI_QR_FILE = "bpi-qr.png";
 
     static String[] paymentMethods = {
         "Cash", "GCash", "BDO Bank", "BPI Bank", "Credit/Debit Card"
@@ -428,89 +420,6 @@ public class BookingApp {
         return subtotal - (subtotal * getDiscountRate(passengerType));
     }
 
-    // Display a QR image in console block characters.
-    static void showQrCode(String fileName, String title) {
-        File qrFile = new File(fileName);
-
-        if (!qrFile.exists()) {
-            System.out.println("QR image not found: " + fileName);
-            System.out.println(
-                "Add the supplied demo QR image to the project folder.");
-            return;
-        }
-
-        try {
-            BufferedImage image = ImageIO.read(qrFile);
-
-            if (image == null) {
-                System.out.println(
-                    "Could not read QR image: " + fileName);
-                return;
-            }
-
-            System.out.println("\n" + title);
-
-            int maxDimension = 45;
-
-            double scale = Math.min(
-                1.0,
-                (double) maxDimension
-                / Math.max(image.getWidth(), image.getHeight()));
-
-            int width = Math.max(
-                1, (int) Math.round(image.getWidth() * scale));
-
-            int height = Math.max(
-                1, (int) Math.round(image.getHeight() * scale));
-
-            for (int y = 0; y < height; y += 2) {
-                for (int x = 0; x < width; x++) {
-                    boolean topDark =
-                        isDarkPixel(image, x, y, width, height);
-
-                    boolean bottomDark = y + 1 < height
-                        && isDarkPixel(image, x, y + 1, width, height);
-
-                    if (topDark && bottomDark) {
-                        System.out.print('\u2588');
-                    } else if (topDark) {
-                        System.out.print('\u2580');
-                    } else if (bottomDark) {
-                        System.out.print('\u2584');
-                    } else {
-                        System.out.print(' ');
-                    }
-                }
-
-                System.out.println();
-            }
-
-        } catch (IOException e) {
-            System.out.println(
-                "Could not read QR image: " + e.getMessage());
-        }
-    }
-
-    static boolean isDarkPixel(
-        BufferedImage image, int x, int y, int width, int height) {
-
-        int sourceX = Math.min(
-            image.getWidth() - 1,
-            (int) ((x + 0.5) * image.getWidth() / width));
-
-        int sourceY = Math.min(
-            image.getHeight() - 1,
-            (int) ((y + 0.5) * image.getHeight() / height));
-
-        int color = image.getRGB(sourceX, sourceY);
-
-        int red = (color >> 16) & 0xFF;
-        int green = (color >> 8) & 0xFF;
-        int blue = color & 0xFF;
-
-        return (red * 299 + green * 587 + blue * 114) / 1000 < 128;
-    }
-
     // STEP 5: Choose payment.
     // This program does not verify payments online.
     static String choosePayment(double total) {
@@ -544,9 +453,6 @@ public class BookingApp {
             System.out.println("Account Name   : " + GCASH_ACCOUNT_NAME);
             System.out.println("GCash Number   : " + GCASH_ACCOUNT_NUMBER);
 
-            showQrCode(
-                GCASH_QR_FILE, "GCash QR Code - Scan to Pay");
-
         } else if (choice == 3) {
             System.out.println("\n--- BDO BANK DEMO PAYMENT DETAILS ---");
             System.out.println(
@@ -555,9 +461,6 @@ public class BookingApp {
             System.out.println("Account Name   : " + BDO_ACCOUNT_NAME);
             System.out.println("Account Number : " + BDO_ACCOUNT_NUMBER);
 
-            showQrCode(
-                BDO_QR_FILE, "BDO QR Code - Scan to Pay");
-
         } else if (choice == 4) {
             System.out.println("\n--- BPI BANK DEMO PAYMENT DETAILS ---");
             System.out.println(
@@ -565,9 +468,6 @@ public class BookingApp {
 
             System.out.println("Account Name   : " + BPI_ACCOUNT_NAME);
             System.out.println("Account Number : " + BPI_ACCOUNT_NUMBER);
-
-            showQrCode(
-                BPI_QR_FILE, "BPI QR Code - Scan to Pay");
 
         } else {
             System.out.println(
@@ -581,9 +481,9 @@ public class BookingApp {
             "\nThis is a simulated payment flow. No money will be transferred.");
 
         System.out.println(
-            "Enter any sample reference number to continue the demonstration.");
+            "Enter a reference number to continue the demonstration.");
 
-        System.out.print("Enter transaction/reference number: ");
+        System.out.print("Enter payment reference number: ");
 
         String reference = scanner.nextLine().trim();
 
@@ -816,7 +716,7 @@ public class BookingApp {
             "===============================================================\n");
 
         receipt.append(
-            "SCHOOL PROJECT DEMO: QR codes and e-payment confirmations are\n");
+            "SCHOOL PROJECT DEMO: E-payment confirmations are\n");
 
         receipt.append(
             "simulated only. No real payment is received or verified.\n");
