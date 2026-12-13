@@ -57,9 +57,6 @@ Keep these image files in the same folder as the Java source files.
 
 **1. Compile the program:**
 
-```bash
-javac *.java
-```
 
 **2. Run the program:**
 
